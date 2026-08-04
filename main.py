@@ -1,4 +1,4 @@
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 
 app = FastAPI(title="Task API", version="1.0")
@@ -31,6 +31,30 @@ def bad_request(message: str):
 def next_task_id() -> int:
     """Choose the next free id from the in-memory task list."""
     return max((task["id"] for task in tasks), default=0) + 1
+
+
+def validate_update_body(body: dict[str, object] | None):
+    """Validate the title/done fields allowed in a task update."""
+    if not isinstance(body, dict) or not body:
+        return None, bad_request("body must include title and/or done")
+
+    updates: dict[str, object] = {}
+    if "title" in body:
+        title = body["title"]
+        if not isinstance(title, str) or not title.strip():
+            return None, bad_request("title cannot be empty")
+        updates["title"] = title.strip()
+
+    if "done" in body:
+        done = body["done"]
+        if not isinstance(done, bool):
+            return None, bad_request("done must be true or false")
+        updates["done"] = done
+
+    if not updates:
+        return None, bad_request("body must include title and/or done")
+
+    return updates, None
 
 
 @app.get("/", summary="Describe the API")
@@ -71,3 +95,29 @@ def create_task(body: dict[str, object] | None = Body(default=None)):
     new_task = {"id": next_task_id(), "title": title.strip(), "done": False}
     tasks.append(new_task)
     return new_task
+
+
+@app.put("/tasks/{task_id}", summary="Update a task")
+def update_task(task_id: int, body: dict[str, object] | None = Body(default=None)):
+    """Update a task title and/or done state, returning the updated task."""
+    task = find_task(task_id)
+    if task is None:
+        return task_not_found(task_id)
+
+    updates, error = validate_update_body(body)
+    if error is not None:
+        return error
+
+    task.update(updates)
+    return task
+
+
+@app.delete("/tasks/{task_id}", summary="Delete a task")
+def delete_task(task_id: int):
+    """Delete a task by id and return status 204 with an empty body."""
+    task = find_task(task_id)
+    if task is None:
+        return task_not_found(task_id)
+
+    tasks.remove(task)
+    return Response(status_code=204)

@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from fastapi.responses import JSONResponse
 
 app = FastAPI(title="Task API", version="1.0")
@@ -21,6 +21,16 @@ def task_not_found(task_id: int):
         status_code=404,
         content={"error": f"Task {task_id} not found"},
     )
+
+
+def bad_request(message: str):
+    """Return the assignment's required 400 error shape."""
+    return JSONResponse(status_code=400, content={"error": message})
+
+
+def next_task_id() -> int:
+    """Choose the next free id from the in-memory task list."""
+    return max((task["id"] for task in tasks), default=0) + 1
 
 
 @app.get("/", summary="Describe the API")
@@ -49,3 +59,15 @@ def read_task(task_id: int):
         return task_not_found(task_id)
 
     return task
+
+
+@app.post("/tasks", status_code=201, summary="Create a task")
+def create_task(body: dict[str, object] | None = Body(default=None)):
+    """Create a task from a non-empty title and return it with status 201."""
+    title = body.get("title") if isinstance(body, dict) else None
+    if not isinstance(title, str) or not title.strip():
+        return bad_request("title is required and cannot be empty")
+
+    new_task = {"id": next_task_id(), "title": title.strip(), "done": False}
+    tasks.append(new_task)
+    return new_task

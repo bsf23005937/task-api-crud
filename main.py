@@ -1,7 +1,11 @@
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 
-app = FastAPI(title="Task API", version="1.0")
+app = FastAPI(
+    title="Task API",
+    version="1.0",
+    description="A small in-memory CRUD API for managing to-do tasks.",
+)
 
 tasks = [
     {"id": 1, "title": "Learn HTTP basics", "done": True},
@@ -57,25 +61,45 @@ def validate_update_body(body: dict[str, object] | None):
     return updates, None
 
 
-@app.get("/", summary="Describe the API")
+@app.get(
+    "/",
+    summary="Describe the API",
+    description="Show the API name, version, and main task endpoint.",
+    tags=["Meta"],
+)
 def read_root():
     """Return the API name, version, and main endpoint list."""
     return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
 
 
-@app.get("/health", summary="Check service health")
+@app.get(
+    "/health",
+    summary="Check service health",
+    description="Confirm that the server is running and ready for requests.",
+    tags=["Meta"],
+)
 def read_health():
     """Return a small health-check response for uptime checks."""
     return {"status": "ok"}
 
 
-@app.get("/tasks", summary="List all tasks")
+@app.get(
+    "/tasks",
+    summary="List all tasks",
+    description="Return every task currently stored in the in-memory list.",
+    tags=["Tasks"],
+)
 def list_tasks():
     """Return every task currently stored in memory."""
     return tasks
 
 
-@app.get("/tasks/{task_id}", summary="Get one task")
+@app.get(
+    "/tasks/{task_id}",
+    summary="Get one task",
+    description="Return one task by id, or a 404 JSON error if it is missing.",
+    tags=["Tasks"],
+)
 def read_task(task_id: int):
     """Return one task by id, or a 404 JSON error when it does not exist."""
     task = find_task(task_id)
@@ -85,7 +109,13 @@ def read_task(task_id: int):
     return task
 
 
-@app.post("/tasks", status_code=201, summary="Create a task")
+@app.post(
+    "/tasks",
+    status_code=201,
+    summary="Create a task",
+    description="Create a task from a non-empty title and set done to false.",
+    tags=["Tasks"],
+)
 def create_task(body: dict[str, object] | None = Body(default=None)):
     """Create a task from a non-empty title and return it with status 201."""
     title = body.get("title") if isinstance(body, dict) else None
@@ -97,7 +127,12 @@ def create_task(body: dict[str, object] | None = Body(default=None)):
     return new_task
 
 
-@app.put("/tasks/{task_id}", summary="Update a task")
+@app.put(
+    "/tasks/{task_id}",
+    summary="Update a task",
+    description="Update a task title and/or done value, or return 400/404 errors.",
+    tags=["Tasks"],
+)
 def update_task(task_id: int, body: dict[str, object] | None = Body(default=None)):
     """Update a task title and/or done state, returning the updated task."""
     task = find_task(task_id)
@@ -112,7 +147,12 @@ def update_task(task_id: int, body: dict[str, object] | None = Body(default=None
     return task
 
 
-@app.delete("/tasks/{task_id}", summary="Delete a task")
+@app.delete(
+    "/tasks/{task_id}",
+    summary="Delete a task",
+    description="Remove one task by id and return status 204 with no body.",
+    tags=["Tasks"],
+)
 def delete_task(task_id: int):
     """Delete a task by id and return status 204 with an empty body."""
     task = find_task(task_id)
